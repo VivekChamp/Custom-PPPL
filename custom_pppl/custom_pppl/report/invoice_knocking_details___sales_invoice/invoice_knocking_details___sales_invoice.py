@@ -266,10 +266,10 @@ def get_columns():
             "width": 130,
         },
         {
-            "fieldname": "payment_type", 
-            "label": "Payment Type - Receive & JV's", 
-            "fieldtype": "Data", 
-            "width": 160
+            "fieldname": "payment_type",
+            "label": "Payment Type - Receive & JV's",
+            "fieldtype": "Data",
+            "width": 160,
         },
         {
             "fieldname": "reference_doctype",

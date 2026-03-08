@@ -14,14 +14,12 @@ def execute(filters=None):
     return columns, data
 
 
-
 def get_data(filters):
     filters = filters or {}
     from_date = filters.get("from_date")
     to_date = filters.get("to_date")
     company = filters.get("company")
     branch = filters.get("branch")
-
 
     pe_conditions = []
     je_conditions = []
@@ -42,12 +40,11 @@ def get_data(filters):
         je_conditions.append("je.company = %(company)s")
         sql_values["company"] = company
 
-
     if branch:
         pe_conditions.append("pe.branch = %(branch)s")
         je_conditions.append("jea.branch = %(branch)s")
         sql_values["branch"] = branch
-   
+
     pe_where = ""
     je_where = ""
 
@@ -169,188 +166,179 @@ def get_data(filters):
     data = pe_data + je_data
     return data
 
+
 def get_columns():
     columns = [
         {
-			"fieldname": "payment_document",
-			"label": _("Payment Document Type"),
-			"fieldtype": "Data",
-			"width": 150,
-		},
-		{
-			"fieldname": "id",
-			"label": _("ID"),
-			"fieldtype": "Dynamic Link",
-			"options": "payment_document",
-			"width": 160,
-		},
-        {
-            "fieldname": "docstatus", 
-            "label": "Doc Status", 
-            "fieldtype": "Int", 
-            "width": 90
-        },
-        {
-            "fieldname": "payment_type", 
-            "label": "Payment Type - Receive & JV's", 
-            "fieldtype": "Data", 
-            "width": 160
-        },
-        {
-            "fieldname": "payment_date", 
-            "label": "Payment Date", 
-            "fieldtype": "Date", 
-            "width": 120
-        },
-        {
-            "fieldname": "mode_of_payment", 
-            "label": "Mode of Payment", 
-            "fieldtype": "Link", 
-            "options": "Mode of Payment", 
-            "width": 140
-        },
-        {
-            "fieldname": "reference_no", 
-            "label": "Cheque/Reference No", 
-            "fieldtype": "Data", 
-            "width": 140
-        },
-        {
-            "fieldname": "reference_date", 
-            "label": "Cheque/Reference Date", 
-            "fieldtype": "Date", 
-            "width": 140
-        },
-        {
-            "fieldname": "party", 
-            "label": "Party", 
-            "fieldtype": "Link", 
-            "options": "Customer", 
-            "width": 180
-        },
-        {
-            "fieldname": "customer_group", 
-            "label": "Customer Group", 
-            "fieldtype": "Link", 
-            "options": "Customer Group", 
-            "width": 140
-        },
-        {
-            "fieldname": "paid_amount", 
-            "label": "Paid Amount", 
-            "fieldtype": "Currency", 
-            "width": 130
-        },
-        {
-            "fieldname": "account_currency", 
-            "label": "Account Currency (From)", 
-            "fieldtype": "Data", 
-            "width": 120
-        },
-        {
-            "fieldname": "reference_type", 
-            "label": "Reference Type", 
-            "fieldtype": "Data", 
-            "width": 150
-        },
-        {
-            "fieldname": "party_type", 
-            "label": "Party Type", 
-            "fieldtype": "Data", 
-            "width": 110
-        },
-        {
-            "fieldname": "sales_invoice", 
-            "label": "Sales Invoice", 
-            "fieldtype": "Link", 
-            "options": "Sales Invoice", 
-            "width": 150
-        },
-        {
-            "fieldname": "invoice_date", 
-            "label": "Invoice Date", 
-            "fieldtype": "Date", 
-            "width": 120
-        },
-        {
-            "fieldname": "total", 
-            "label": "Total", 
-            "fieldtype": "Currency", 
-            "width": 120
-        },
-        {
-            "fieldname": "net_total", 
-            "label": "Net Total", 
-            "fieldtype": "Currency", 
-            "width": 120
-        },
-        {
-            "fieldname": "rounded_total", 
-            "label": "Round Total", 
-            "fieldtype": "Currency", 
-            "width": 120
-        },
-        {
-            "fieldname": "invoice_due_date", 
-            "label": "Invoice Due Date", 
-            "fieldtype": "Date", 
-            "width": 140
-        },
-        {
-            "fieldname": "outstanding", 
-            "label": "Outstanding", 
-            "fieldtype": "Currency", 
-            "width": 120
-        },
-        {
-            "fieldname": "allocated", 
-            "label": "Allocated", 
-            "fieldtype": "Currency", 
-            "width": 120
-        },
-        {
-            "fieldname": "balance", 
-            "label": "Bal", 
-            "fieldtype": "Currency", ""
-            "width": 100
-        },
-        {
-            "fieldname": "owner", 
-            "label": "Owner", 
-            "fieldtype": "Data", 
-            "width": 180
-        },
-        {
-            "fieldname": "age_in_days", 
-            "label": "Age in Days", 
-            "fieldtype": "Int", 
-            "width": 110
-        },
-        {
-            "fieldname": "additional_discount_account", 
-            "label": "Discount Account", 
-            "fieldtype": "Link", 
-            "options": "Account",
-            "width": 180
-        },
-        {
-            "fieldname": "additional_discount_percentage", 
-            "label": "Additional Discount Percentage", 
+            "fieldname": "payment_document",
+            "label": _("Payment Document Type"),
             "fieldtype": "Data",
-            "width": 100
+            "width": 150,
         },
         {
-            "fieldname": "discount_amount", 
-            "label": "Additional Discount Amount", 
+            "fieldname": "id",
+            "label": _("ID"),
+            "fieldtype": "Dynamic Link",
+            "options": "payment_document",
+            "width": 160,
+        },
+        {
+            "fieldname": "docstatus",
+            "label": "Doc Status",
+            "fieldtype": "Int",
+            "width": 90,
+        },
+        {
+            "fieldname": "payment_type",
+            "label": "Payment Type - Receive & JV's",
+            "fieldtype": "Data",
+            "width": 160,
+        },
+        {
+            "fieldname": "payment_date",
+            "label": "Payment Date",
+            "fieldtype": "Date",
+            "width": 120,
+        },
+        {
+            "fieldname": "mode_of_payment",
+            "label": "Mode of Payment",
+            "fieldtype": "Link",
+            "options": "Mode of Payment",
+            "width": 140,
+        },
+        {
+            "fieldname": "reference_no",
+            "label": "Cheque/Reference No",
+            "fieldtype": "Data",
+            "width": 140,
+        },
+        {
+            "fieldname": "reference_date",
+            "label": "Cheque/Reference Date",
+            "fieldtype": "Date",
+            "width": 140,
+        },
+        {
+            "fieldname": "party",
+            "label": "Party",
+            "fieldtype": "Link",
+            "options": "Customer",
+            "width": 180,
+        },
+        {
+            "fieldname": "customer_group",
+            "label": "Customer Group",
+            "fieldtype": "Link",
+            "options": "Customer Group",
+            "width": 140,
+        },
+        {
+            "fieldname": "paid_amount",
+            "label": "Paid Amount",
             "fieldtype": "Currency",
-            "width": 100
+            "width": 130,
         },
         {
-            "fieldname": "selling_price_list", 
-            "label": "Price List", 
-            "fieldtype": "Link", 
+            "fieldname": "account_currency",
+            "label": "Account Currency (From)",
+            "fieldtype": "Data",
+            "width": 120,
+        },
+        {
+            "fieldname": "reference_type",
+            "label": "Reference Type",
+            "fieldtype": "Data",
+            "width": 150,
+        },
+        {
+            "fieldname": "party_type",
+            "label": "Party Type",
+            "fieldtype": "Data",
+            "width": 110,
+        },
+        {
+            "fieldname": "sales_invoice",
+            "label": "Sales Invoice",
+            "fieldtype": "Link",
+            "options": "Sales Invoice",
+            "width": 150,
+        },
+        {
+            "fieldname": "invoice_date",
+            "label": "Invoice Date",
+            "fieldtype": "Date",
+            "width": 120,
+        },
+        {"fieldname": "total", "label": "Total", "fieldtype": "Currency", "width": 120},
+        {
+            "fieldname": "net_total",
+            "label": "Net Total",
+            "fieldtype": "Currency",
+            "width": 120,
+        },
+        {
+            "fieldname": "rounded_total",
+            "label": "Round Total",
+            "fieldtype": "Currency",
+            "width": 120,
+        },
+        {
+            "fieldname": "invoice_due_date",
+            "label": "Invoice Due Date",
+            "fieldtype": "Date",
+            "width": 140,
+        },
+        {
+            "fieldname": "outstanding",
+            "label": "Outstanding",
+            "fieldtype": "Currency",
+            "width": 120,
+        },
+        {
+            "fieldname": "allocated",
+            "label": "Allocated",
+            "fieldtype": "Currency",
+            "width": 120,
+        },
+        {
+            "fieldname": "balance",
+            "label": "Bal",
+            "fieldtype": "Currency",
+            "" "width": 100,
+        },
+        {"fieldname": "owner", "label": "Owner", "fieldtype": "Data", "width": 180},
+        {
+            "fieldname": "age_in_days",
+            "label": "Age in Days",
+            "fieldtype": "Int",
+            "width": 110,
+        },
+        {
+            "fieldname": "additional_discount_account",
+            "label": "Discount Account",
+            "fieldtype": "Link",
+            "options": "Account",
+            "width": 180,
+        },
+        {
+            "fieldname": "additional_discount_percentage",
+            "label": "Additional Discount Percentage",
+            "fieldtype": "Data",
+            "width": 100,
+        },
+        {
+            "fieldname": "discount_amount",
+            "label": "Additional Discount Amount",
+            "fieldtype": "Currency",
+            "width": 100,
+        },
+        {
+            "fieldname": "selling_price_list",
+            "label": "Price List",
+            "fieldtype": "Link",
             "options": "Price List",
-            "width": 180
+            "width": 180,
         },
     ]
     return columns
