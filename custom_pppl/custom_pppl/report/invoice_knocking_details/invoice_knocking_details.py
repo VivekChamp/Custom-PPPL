@@ -23,35 +23,39 @@ def get_data(filters):
     branch = filters.get("branch")
 
 
-    sql_conditions = []
+    pe_conditions = []
+    je_conditions = []
     sql_values = {}
 
     if from_date:
-        sql_conditions.append("si.posting_date >= %(from_date)s")
+        pe_conditions.append("pe.posting_date >= %(from_date)s")
+        je_conditions.append("je.posting_date >= %(from_date)s")
         sql_values["from_date"] = from_date
 
     if to_date:
-        sql_conditions.append("si.posting_date <= %(to_date)s")
+        pe_conditions.append("pe.posting_date <= %(to_date)s")
+        je_conditions.append("je.posting_date <= %(to_date)s")
         sql_values["to_date"] = to_date
 
     if company:
-        sql_conditions.append("si.company = %(company)s")
+        pe_conditions.append("pe.company = %(company)s")
+        je_conditions.append("je.company = %(company)s")
         sql_values["company"] = company
 
 
-    pe_branch_condition = ""
-    je_branch_condition = ""
-
     if branch:
-        pe_branch_condition = " AND pe.branch = %(branch)s"
-        je_branch_condition = " AND jea.branch = %(branch)s"
+        pe_conditions.append("pe.branch = %(branch)s")
+        je_conditions.append("jea.branch = %(branch)s")
         sql_values["branch"] = branch
-
-
    
-    sql_where = ""
-    if sql_conditions:
-        sql_where = " AND " + " AND ".join(sql_conditions)
+    pe_where = ""
+    je_where = ""
+
+    if pe_conditions:
+        pe_where = " AND " + " AND ".join(pe_conditions)
+
+    if je_conditions:
+        je_where = " AND " + " AND ".join(je_conditions)
 
     payment_entry_sql = f"""
         SELECT 
@@ -103,8 +107,7 @@ def get_data(filters):
         WHERE 
             pe.docstatus = 1
             AND per.reference_doctype = 'Sales Invoice'
-            {sql_where}
-            {pe_branch_condition};
+            {pe_where};
     """
 
     journal_entry_sql = f"""
@@ -157,8 +160,7 @@ def get_data(filters):
         WHERE 
             je.docstatus = 1
             AND jea.reference_type = 'Sales Invoice'
-            {sql_where}
-            {je_branch_condition};
+            {je_where};
     """
 
     pe_data = frappe.db.sql(payment_entry_sql, sql_values, as_dict=True)
