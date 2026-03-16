@@ -84,7 +84,7 @@ def get_data(filters):
                             IFNULL(t.allocated,0)
                         ) AS cumulative_paid,
 
-        @balance := t.rounded_total - @running_paid AS balance,
+        @balance := GREATEST(t.rounded_total - @running_paid, 0) AS balance,
 
         @prev_invoice := t.sales_invoice
 
@@ -130,7 +130,7 @@ def get_data(filters):
         INNER JOIN `tabPayment Entry` pe
             ON pe.name = per.parent
             AND pe.docstatus = 1
-        WHERE si.docstatus = 1 AND si.is_return = 0
+        WHERE si.docstatus = 1
         {sql_where}
 
         UNION ALL
@@ -175,7 +175,7 @@ def get_data(filters):
         INNER JOIN `tabJournal Entry` je
             ON je.name = jea.parent
             AND je.docstatus = 1
-        WHERE si.docstatus = 1 AND si.is_return = 0
+        WHERE si.docstatus = 1
         {sql_where}
 
         UNION ALL
@@ -213,7 +213,7 @@ def get_data(filters):
             NULL
 
         FROM `tabSales Invoice` si
-        WHERE si.docstatus = 1 AND si.is_return = 0
+        WHERE si.docstatus = 1
         {sql_where}
         AND NOT EXISTS (
             SELECT 1
