@@ -1,0 +1,183 @@
+
+<style>
+    .print-format {
+        padding: 4mm;
+        font-size: 8pt !important;
+    }
+
+    .print-format td {
+        vertical-align: middle !important;
+    }
+
+    .report-header {
+        text-align: center;
+        margin-bottom: 15px;
+    }
+
+    .filter-details {
+        margin-bottom: 12px;
+        font-size: 9px;
+    }
+
+    .table th {
+        background-color: #f2f2f2;
+        text-align: center;
+        font-size: 8px;
+    }
+
+    .table td {
+        font-size: 8px;
+    }
+
+    .text-right {
+        text-align: right !important;
+    }
+</style>
+
+<!-- Report Header -->
+<h2 class="text-center" style="margin-top:0">
+    {%= __(report.report_name) %}
+</h2>
+
+<h4 class="text-center">
+    {%= filters.company || "" %}
+</h4>
+
+<!-- Filters -->
+<div class="filter-details">
+    <div class="clearfix">
+        <div class="pull-left">
+            <strong>{%= __("From Date") %}:</strong>
+            {%= frappe.datetime.str_to_user(filters.from_date) %}
+            &nbsp;&nbsp;&nbsp;
+
+            <strong>{%= __("To Date") %}:</strong>
+            {%= frappe.datetime.str_to_user(filters.to_date) %}
+        </div>
+
+        <div class="pull-right">
+            <strong>{%= __("Party Type") %}:</strong>
+            {%= filters.party_type || __("All") %}
+            &nbsp;&nbsp;&nbsp;
+
+            <strong>{%= __("Party") %}:</strong>
+            {%= filters.party || __("All") %}
+        </div>
+    </div>
+</div>
+
+<hr>
+
+<!-- Payment Entry Details -->
+
+{% var total_paid = 0; %}
+{% var sr = 0; %}
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th style="width: 3%">#</th>
+            <th style="width: 12%">{%= __("Payment ID") %}</th>
+            <th style="width: 8%">{%= __("Date") %}</th>
+            <th style="width: 7%">{%= __("Status") %}</th>
+            <th style="width: 8%">{%= __("Payment Type") %}</th>
+            <th style="width: 12%">{%= __("Party") %}</th>
+            <th style="width: 11%">{%= __("Voucher No") %}</th>
+            <th style="width: 10%; text-align:right">{%= __("Paid Amount") %}</th>
+            <th style="width: 12%">{%= __("Warehouse") %}</th>
+            <th style="width: 9%">{%= __("Item Group") %}</th>
+            <th style="width: 8%">{%= __("Parent Group") %}</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for(var i = 0, l = data.length; i < l; i++) { %}
+
+            <tr>
+                {% if(data[i]["name"]) { %}
+
+                    {% sr++; %}
+                    {% total_paid += flt(data[i]["paid_amount"]); %}
+
+                    <td>{%= sr %}</td>
+
+                    <td>{%= data[i]["name"] %}</td>
+
+                    <td>
+                        {%= frappe.datetime.str_to_user(data[i]["posting_date"]) %}
+                    </td>
+
+                    <td>{%= data[i]["status"] || "" %}</td>
+
+                    <td>{%= data[i]["payment_type"] || "" %}</td>
+
+                    <td>
+                        {%= data[i]["party"] || "" %}
+                        <br>
+                        <small>{%= data[i]["party_type"] || "" %}</small>
+                    </td>
+
+                    <td>
+                        {%= data[i]["voucher_no"] || "" %}
+                    </td>
+
+                    <td class="text-right">
+                        {%= format_currency(data[i]["paid_amount"] || 0) %}
+                    </td>
+
+                    <td>{%= data[i]["warehouse"] || "" %}</td>
+
+                    <td>{%= data[i]["item_group"] || "" %}</td>
+
+                    <td>{%= data[i]["parent_item_group"] || "" %}</td>
+
+                {% } else { %}
+
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+
+                    <td>
+                        {%= data[i]["voucher_no"] || "" %}
+                    </td>
+
+                    <td></td>
+
+                    <td>{%= data[i]["warehouse"] || "" %}</td>
+
+                    <td>{%= data[i]["item_group"] || "" %}</td>
+
+                    <td>{%= data[i]["parent_item_group"] || "" %}</td>
+
+                {% } %}
+            </tr>
+
+        {% } %}
+    </tbody>
+
+    <tfoot>
+        <tr>
+            <th colspan="7" class="text-right">
+                {%= __("Total Paid Amount") %}
+            </th>
+
+            <th class="text-right">
+                {%= format_currency(total_paid) %}
+            </th>
+
+            <th colspan="3"></th>
+        </tr>
+    </tfoot>
+</table>
+
+<!-- Footer -->
+<p class="text-right text-muted">
+    {%= __("Printed on {0}", [
+        frappe.datetime.str_to_user(
+            frappe.datetime.get_datetime_as_string()
+        )
+    ]) %}
+</p>
