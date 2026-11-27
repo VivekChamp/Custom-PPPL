@@ -15,11 +15,23 @@ from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import (
 	get_dimension_with_children,
 )
 from erpnext.accounts.utils import (
-	build_qb_match_conditions,
-	get_advance_payment_doctypes,
 	get_currency_precision,
 	get_party_types_from_account_type,
 )
+from frappe.desk.reportview import build_match_conditions
+from pypika.terms import LiteralValue
+
+def get_advance_payment_doctypes(payment_type=None):
+	# Older ERPNext versions have no hook for this, so use the default doctypes
+	return ["Sales Order", "Purchase Order"]
+
+
+def build_qb_match_conditions(doctype, user=None):
+	# Applies the user's permission restrictions as a pypika criterion
+	conditions = build_match_conditions(doctype, user=user, as_condition=True)
+	if conditions:
+		return [LiteralValue(f"({conditions})")]
+	return []
 
 #  This report gives a summary of all Outstanding Invoices considering the following
 
