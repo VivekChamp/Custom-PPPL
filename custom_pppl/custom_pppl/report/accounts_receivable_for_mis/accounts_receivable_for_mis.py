@@ -151,11 +151,10 @@ class ReceivablePayableReport:
 		self.build_data()
   
 	def build_item_details_map(self):
-		self.item_details = {}      # {invoice: {(warehouse, item_group, parent_item_group): None}}
+		self.item_details = {}      # {invoice: {item_group: details}}
 		self.branch_map = {}        # {invoice: branch}
 		self.sales_person_map = {}  # {invoice: "SP1, SP2"}
 		self.item_rows_added = set()
-		self.row_counter = 0
 
 		if not self.invoices:
 			return
@@ -167,9 +166,9 @@ class ReceivablePayableReport:
 		inv_item = frappe.qb.DocType(f"{doctype} Item")
 		item = frappe.qb.DocType("Item")
 
-		# Branch: use the voucher (header) field if it exists
 		has_header_branch = frappe.get_meta(doctype).has_field("branch")
-		has_item_branch = frappe.get_meta(f"{doctype} Item").has_field("branch")
+		item_meta = frappe.get_meta(f"{doctype} Item")
+		has_item_branch = item_meta.has_field("branch")
 
 		if has_header_branch:
 			for d in (
@@ -177,13 +176,20 @@ class ReceivablePayableReport:
 			).run(as_dict=True):
 				self.branch_map[d.name] = d.branch
 
-		# Item rows (custom_parent_item_group exists only on the Item master)
+		# taxable value + igst + cgst + sgst (net amount if there is no taxable value field)
+		amount_fields = [
+			f for f in ("taxable_value", "igst_amount", "cgst_amount", "sgst_amount") if item_meta.has_field(f)
+		]
+		if "taxable_value" not in amount_fields:
+			amount_fields.insert(0, "net_amount")
+
 		fields = [
 			inv_item.parent,
 			inv_item.warehouse,
 			inv_item.item_group,
 			item.item_group.as_("master_item_group"),
 		]
+		fields += [inv_item[f] for f in amount_fields]
 		if frappe.get_meta("Item").has_field("custom_parent_item_group"):
 			fields.append(item.custom_parent_item_group.as_("parent_item_group"))
 		if has_item_branch and not has_header_branch:
@@ -200,13 +206,20 @@ class ReceivablePayableReport:
 		).run(as_dict=True)
 
 		for d in item_rows:
-			# same warehouse + item group + parent item group => one row only
-			key = (
-				d.warehouse or "",
-				d.item_group or d.master_item_group or "",
-				d.get("parent_item_group") or "",
+			item_group = d.item_group or d.master_item_group or ""
+
+			# all rows of the same item group in an invoice are summed into one
+			g = self.item_details.setdefault(d.parent, {}).setdefault(
+				item_group,
+				frappe._dict(item_group=item_group, warehouses=[], parents=[], amount=0.0),
 			)
-			self.item_details.setdefault(d.parent, {})[key] = None
+			g.amount += sum(flt(d.get(f)) for f in amount_fields)
+
+			if d.warehouse and d.warehouse not in g.warehouses:
+				g.warehouses.append(d.warehouse)
+			parent_group = d.get("parent_item_group")
+			if parent_group and parent_group not in g.parents:
+				g.parents.append(parent_group)
 
 			if not has_header_branch and d.get("branch"):
 				self.branch_map.setdefault(d.parent, d.branch)
@@ -561,31 +574,34 @@ class ReceivablePayableReport:
 		self.data.append(row)
 		self.append_item_rows(row)
 
+	def set_item_group_values(self, target, g):
+		target.item_group = g.item_group
+		target.warehouse = ", ".join(g.warehouses)
+		target.parent_item_group = ", ".join(g.parents)
+		target.item_group_outstanding = flt(g.amount, self.currency_precision)
+
 	def append_item_rows(self, row):
 		# with "based on payment terms" one invoice can produce many rows,
 		# so item details are added only once per invoice
 		if row.voucher_no in self.item_rows_added:
 			return
 
-		combos = list(self.item_details.get(row.voucher_no, {}))
-		if not combos:
+		groups = list(self.item_details.get(row.voucher_no, {}).values())
+		if not groups:
 			return
 
 		self.item_rows_added.add(row.voucher_no)
 
-		# first combination goes on the voucher row itself
-		row.warehouse, row.item_group, row.parent_item_group = combos[0]
+		# first item group goes on the voucher row itself
+		self.set_item_group_values(row, groups[0])
 
-		# other combinations go on the next rows (voucher columns blank)
-		for warehouse, item_group, parent_item_group in combos[1:]:
-			self.data.append(
-				frappe._dict(
-					is_item_row=1,
-					warehouse=warehouse,
-					item_group=item_group,
-					parent_item_group=parent_item_group,
-				)
-			)
+		# other item groups: copy every voucher column, then set the item group values
+		for g in groups[1:]:
+			item_row = frappe._dict(row)
+			item_row.pop("payment_terms", None)
+			item_row.is_item_row = 1
+			self.set_item_group_values(item_row, g)
+			self.data.append(item_row)
 
 	def set_invoice_details(self, row):
 		invoice_details = self.invoice_details.get(row.voucher_no, {})
@@ -1306,9 +1322,10 @@ class ReceivablePayableReport:
 			options="voucher_type",
 			width=180,
 		)
-		self.add_column(label=_("Parent Item Group"), fieldname="parent_item_group", fieldtype="Link", options="Item Group", width=150)
+		self.add_column(label=_("Parent Item Group"), fieldname="parent_item_group", fieldtype="Data", width=150)
+		self.add_column(_("Outstanding Amount"), fieldname="item_group_outstanding")
 		self.add_column(label=_("Item Group"), fieldname="item_group", fieldtype="Link", options="Item Group", width=150)
-		self.add_column(label=_("Warehouse"), fieldname="warehouse", fieldtype="Link", options="Warehouse", width=170)
+		self.add_column(label=_("Warehouse"), fieldname="warehouse", fieldtype="Data", width=170)
 
 		self.add_column(label=_("Due Date"), fieldname="due_date", fieldtype="Date")
 
@@ -1327,7 +1344,7 @@ class ReceivablePayableReport:
 		else:
 			# note: fieldname is still `credit_note`
 			self.add_column(_("Debit Note"), fieldname="credit_note")
-		self.add_column(_("Outstanding Amount"), fieldname="outstanding")
+		self.add_column(_("Outstanding Amount"), fieldname="outstanding", hidden=1)
 
 		self.add_column(label=_("Age (Days)"), fieldname="age", fieldtype="Int", width=80)
 		self.setup_ageing_columns()
@@ -1378,7 +1395,7 @@ class ReceivablePayableReport:
 		if self.filters.show_remarks:
 			self.add_column(label=_("Remarks"), fieldname="remarks", fieldtype="Text", width=200)
 		
-	def add_column(self, label, fieldname=None, fieldtype="Currency", options=None, width=120):
+	def add_column(self, label, fieldname=None, fieldtype="Currency", options=None, width=120, hidden=0):
 		if not fieldname:
 			fieldname = scrub(label)
 		if fieldtype == "Currency":
@@ -1387,7 +1404,14 @@ class ReceivablePayableReport:
 			width = 90
 
 		self.columns.append(
-			dict(label=label, fieldname=fieldname, fieldtype=fieldtype, options=options, width=width)
+			dict(
+				label=label,
+				fieldname=fieldname,
+				fieldtype=fieldtype,
+				options=options,
+				width=width,
+				hidden=hidden,
+			)
 		)
 		
 		
